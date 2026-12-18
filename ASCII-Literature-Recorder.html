@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ASCII Literature / Recording room</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#081421;--panel:#0e2031;--muted:#a1b7c8;--edge:#284055;--ink:#fff1d9;--a:#79e3cb;--amber:#ffbd75}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{width:min(1090px,93%);margin:32px auto}
+button,select{font:600 15px system-ui;color:var(--ink);background:#12283c;border:1px solid #375169;padding:12px 17px;border-radius:8px;cursor:pointer}
+button:hover:enabled,select:hover{border-color:var(--a)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+button:disabled,select:disabled{opacity:.42;cursor:default}
+header,.bar,.actions,.foot,.switcher,.tops{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.tops,.bar,.foot{justify-content:space-between}
+header{margin-bottom:26px;padding-bottom:22px;border-bottom:1px solid var(--edge)}
+#brand,.kicker,small,.count,label{font:600 13px/1.45 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.55px;color:var(--muted)}
+#brand{color:var(--a);font-size:15px;letter-spacing:2px}
+h1{font:500 clamp(25px,3vw,34px)/1.15 Georgia,serif;margin:6px 0}
+label{display:block}
+select{display:block;margin-top:6px;min-width:140px}
+.layout{display:grid;grid-template-columns: minmax(0,1.8fr) minmax(280px,1fr);gap:20px}
+article,aside{border-radius:14px;border:1px solid var(--edge);background:var(--panel);overflow:hidden}
+article{padding:32px;position:relative}
+aside{padding:23px}
+#lines{max-height:445px;overflow:auto;scrollbar-color:#466174 var(--panel)}
+#lines button{width:100%;text-align:left;background:none;border:1px solid transparent;border-bottom-color:var(--edge);padding:14px 10px;font-weight:450;display:grid;grid-template-columns:34px 1fr 22px;gap:8px;line-height:1.4}
+#lines button[aria-current=true]{border-color:var(--a);background:#132f3f}
+#lines span{font:13px monospace;color:var(--muted);padding-top:3px}
+#lines b{color:var(--a);font-size:13px}
+#previous{margin:24px 0 0;color:var(--muted);min-height:44px;font-size:15px}
+#actor{color:var(--a)}
+#dialogue{font:500 clamp(30px,3.8vw,46px)/1.15 Georgia,serif;letter-spacing:-.7px;min-height:118px;margin:10px 0 14px;overflow-wrap:anywhere}
+#note{color:var(--muted);margin:0 0 20px;min-height:46px}
+#mic{background:var(--a);color:#08202b;border-color:transparent;font-weight:740;min-width:155px}
+#mic.live{background:#ff986e}
+#take{display:block;height:35px;width:100%;margin:12px 0 0}
+#take[hidden]{display:none}
+#save{color:var(--a)}
+#status{min-height:46px;margin:10px 0 0;font-size:14px;color:var(--amber)}
+#counter{font:600 16px monospace;color:var(--amber)}
+.meter{height:6px;border-radius:6px;background:#243d52;overflow:hidden;margin:12px 0 20px}
+#level{height:100%;width:0%;background:var(--a);transition:width 80ms}
+.foot{border-top:1px solid var(--edge);margin-top:16px;padding-top:18px}
+.foot button{padding:9px 14px}
+#total{color:var(--a);letter-spacing:0;font:15px monospace}
+aside .bar{margin:2px 0 14px}
+footer{padding:16px 3px;color:var(--muted);font-size:14px;line-height:1.6;max-width:86ch}
+footer b{color:var(--ink)}
+code{color:var(--a)}
+@media(max-width:780px){main{margin:17px auto}.layout{grid-template-columns:1fr}article,aside{padding:20px}header{margin-bottom:15px}.switcher{width:100%}select{min-width:0;width:100%}label{flex:1}#dialogue{min-height:0}#note,#previous{min-height:0}.actions button{flex-grow:1}#lines{max-height:none}}
+</style></head>
+<body><main>
+<header><div><div id="brand">[ ASCII LITERATURE ]</div><h1>Recording room</h1></div>
+<div class="switcher"><label>Story<select id="story"></select></label><label>Your role<select id="role"></select></label></div></header>
+<div class="layout"><article>
+<div class="tops"><span class="kicker" id="actor"></span><span id="counter"></span></div>
+<p id="previous"></p><h2 id="dialogue"></h2>
+<p id="note"></p>
+<div class="bar"><small id="aim"></small><small id="cue"></small></div>
+<div class="meter"><div id="level"></div></div>
+<div class="actions"><button id="mic">Record line</button><button id="save" disabled>Save WAV</button></div>
+<p id="status" role="status" aria-live="polite"></p>
+<audio id="take" controls hidden></audio>
+<div class="foot"><button id="prev">Previous</button><span class="count" id="count"></span><button id="next">Next line</button></div>
+</article><aside>
+<div class="bar"><span class="kicker">Your lines</span><span id="total"></span></div>
+<div id="lines"></div>
+<button style="width:100%;margin-top:18px;color:var(--a)" id="pack" disabled>Download role ZIP</button>
+</aside></div>
+<footer><b>Everything stays on this device.</b> Use headphones in a quiet room. Speak after the countdown, then press Stop. Save the ZIP before closing this tab. The ZIP contains your accepted takes for the selected role. Send it to the editor. No accounts or uploads.</footer>
+</main>
+<script>
+'use strict';
+const stories=[{"title": "Forty Minutes", "slug": "platform", "roles": {"Eli": "73e3d2", "Mae": "ffbb93"}, "cues": [{"id": "e01", "start": 0.29, "end": 3.98, "who": "Eli", "line": "You can go home now. I'm the last one.", "direction": "Calling to a stranger. Carry a heavy bag."}, {"id": "m01", "start": 4.38, "end": 6.88, "who": "Mae", "line": "I'm in no hurry.", "direction": "A small, unforced smile."}, {"id": "e02", "start": 7.46, "end": 10.38, "who": "Eli", "line": "Who are you waiting for?", "direction": "He expects a name."}, {"id": "m02", "start": 11.03, "end": 13.4, "who": "Mae", "line": "See that clock?", "direction": "Point. Let him look."}, {"id": "m03", "start": 13.99, "end": 18.79, "who": "Mae", "line": "When I first came here, I stood under it for an hour.", "direction": "Remember the platform. Keep it matter of fact."}, {"id": "e03", "start": 19.12, "end": 21.42, "who": "Eli", "line": "Were they that late?", "direction": "Genuine surprise."}, {"id": "m04", "start": 22.11, "end": 24.82, "who": "Mae", "line": "Nobody was coming.", "direction": "Let the last word fall."}, {"id": "m05", "start": 25.34, "end": 30.12, "who": "Mae", "line": "I just wanted the others to think somebody was.", "direction": "Quiet confession. Let Eli have the silence."}, {"id": "m06", "start": 31.01, "end": 33.66, "who": "Mae", "line": "How long have you been here?", "direction": "Ask gently."}, {"id": "e04", "start": 34.52, "end": 36.68, "who": "Eli", "line": "Forty minutes.", "direction": "He has just understood."}, {"id": "m07", "start": 37.19, "end": 39.13, "who": "Mae", "line": "What's your name?", "direction": "A little warmth."}, {"id": "e05", "start": 39.45, "end": 40.64, "who": "Eli", "line": "Eli.", "direction": "A name, barely audible. Say EE-lie."}, {"id": "m08", "start": 41.58, "end": 44.78, "who": "Mae", "line": "Welcome home, Eli.", "direction": "A greeting he can believe. Say EE-lie."}]}, {"title": "Off Duty", "slug": "duty", "roles": {"Knight": "ffbb67", "Dragon": "8cf5cb"}, "cues": [{"id": "k01", "start": 0.24, "end": 4.0, "who": "Knight", "line": "Stand aside! I've come to rescue the princess!", "direction": "Grand proclamation. He has rehearsed this for decades."}, {"id": "d01", "start": 4.41, "end": 6.17, "who": "Dragon", "line": "She left.", "direction": "Very dry. A fact."}, {"id": "k02", "start": 6.73, "end": 7.99, "who": "Knight", "line": "When?", "direction": "The speech is ruined."}, {"id": "d02", "start": 8.35, "end": 11.06, "who": "Dragon", "line": "Thirty-two years ago.", "direction": "Do the arithmetic first."}, {"id": "k03", "start": 11.52, "end": 13.75, "who": "Knight", "line": "But...", "direction": "His breath runs out. Leave the space."}, {"id": "k04", "start": 14.05, "end": 18.55, "who": "Knight", "line": "I've spent my whole life looking for this tower.", "direction": "The armor suddenly feels heavy."}, {"id": "d03", "start": 19.26, "end": 23.12, "who": "Dragon", "line": "I've spent mine guarding it.", "direction": "The joke has caught up with you too."}, {"id": "k05", "start": 25.41, "end": 28.53, "who": "Knight", "line": "Have you ever seen the sea?", "direction": "An idea, almost a secret."}, {"id": "d04", "start": 29.25, "end": 30.46, "who": "Dragon", "line": "No.", "direction": "A little embarrassed."}, {"id": "k06", "start": 31.02, "end": 32.96, "who": "Knight", "line": "Neither have I.", "direction": "With the beginning of a grin."}, {"id": "d05", "start": 33.52, "end": 35.06, "who": "Dragon", "line": "Get on.", "direction": "Mischief. Keep it quiet."}, {"id": "k07", "start": 38.76, "end": 40.79, "who": "Knight", "line": "Is it far?", "direction": "Call above the wind."}, {"id": "d06", "start": 41.58, "end": 43.72, "who": "Dragon", "line": "I hope so.", "direction": "Make this the happiest line in the film."}]}];
+const $=id=>document.getElementById(id);
+let film,role,lines,ix=0,mode='idle',session=null;
+const saved=new Map(),dirty=new Set();
+const filename=c=>film.slug+'__'+c.id+'.wav';
+const msg=s=>$('status').textContent=s;
+const duration=()=>lines[ix].end-lines[ix].start;
+function options(id,values){$(id).replaceChildren(...values.map(([k,v])=>new Option(v,k)))}
+options('story',stories.map((s,i)=>[i,s.title]));
+$('story').onchange=()=>{
+ film=stories[+$('story').value];
+ options('role',Object.keys(film.roles).map(k=>[k,k]));
+ $('role').onchange();
+};
+$('role').onchange=()=>{
+ role=$('role').value;
+ lines=film.cues.filter(c=>c.who===role);
+ document.documentElement.style.setProperty('--a','#'+film.roles[role]);
+ show(0);
+};
+function show(n){
+ ix=n;
+ const c=lines[n], i=film.cues.indexOf(c), pre=film.cues[i-1];
+ const data=saved.get(filename(c));
+ $('actor').textContent=role+' / '+c.id;
+ $('counter').textContent=c.start.toFixed(2)+' s';
+ $('previous').textContent=pre?'Before you / '+pre.who+'  -  '+pre.line:'Opening line';
+ $('dialogue').textContent=c.line;
+ $('note').textContent=c.direction;
+ $('aim').textContent='Aim for '+Math.max(.5,duration()-.35).toFixed(1)+' s';
+ $('cue').textContent='Limit '+duration().toFixed(2)+' s';
+ $('count').textContent=(n+1)+' / '+lines.length;
+ $('take').pause();
+ $('take').hidden=!data;
+ $('take').removeAttribute('src');
+ if(data)$('take').src=data.url;
+ $('mic').textContent=data?'Record again':'Record line';
+ $('save').disabled=!data;
+ $('prev').disabled=n===0;
+ $('next').disabled=n+1===lines.length;
+ const tally=lines.filter(line=>saved.has(filename(line))).length;
+ $('total').textContent=tally+' / '+lines.length+' ready';
+ $('pack').disabled=!tally;
+ $('pack').textContent='Download '+role+' ZIP ('+tally+')';
+ msg(data?'Take ready. '+data.seconds.toFixed(2)+' seconds.':'You will get a three-second countdown.');
+ $('lines').replaceChildren(...lines.map((l,i)=>{
+    const b=document.createElement('button'), a=document.createElement('span'), status=document.createElement('b');
+    a.textContent=l.id.toUpperCase();status.textContent=saved.has(filename(l))?'OK':'';
+    b.append(a,document.createTextNode(l.line),status);
+    b.setAttribute('aria-current',String(i===ix));b.onclick=()=>show(i);return b;
+ }));
+}
+$('prev').onclick=()=>show(ix-1);
+$('next').onclick=()=>show(ix+1);
+$('story').onchange();
+function download(blob,name){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(blob);link.download=name;
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+}
+$('save').onclick=()=>{const name=filename(lines[ix]);download(saved.get(name).blob,name);dirty.delete(name)};
+function pcmWave(a,rate){
+ const bytes=new Uint8Array(44+a.length*2),v=new DataView(bytes.buffer);
+ const label=(at,s)=>bytes.set(new TextEncoder().encode(s),at);
+ label(0,'RIFF');v.setUint32(4,bytes.length-8,true);label(8,'WAVEfmt ');
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+ v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);
+ v.setUint16(34,16,true);label(36,'data');v.setUint32(40,a.length*2,true);
+ for(let i=0;i<a.length;i++)v.setInt16(44+2*i,Math.min(1,Math.max(-1,a[i]))*32767,true);
+ return bytes;
+}
+function accept(buffers,rate){
+ const a=new Float32Array(buffers.reduce((n,b)=>n+b.length,0));
+ let o=0;for(const b of buffers){a.set(b,o);o+=b.length}
+ let peak=0;for(const v of a)peak=Math.max(peak,Math.abs(v));
+ if(peak<.004)return 'Too quiet. Check your microphone and try again.';
+ let left=0,right=a.length,limit=Math.max(.002,peak*.027);
+ while(left<right&&Math.abs(a[left])<limit)left++;
+ while(right>left&&Math.abs(a[right-1])<limit)right--;
+ if(right-left<.09*rate)return 'No usable speech. Try again.';
+ const clip=a.slice(Math.max(0,left-Math.floor(.060*rate)),Math.min(a.length,right+Math.floor(.100*rate)));
+ const seconds=clip.length/rate;
+ if(seconds>duration())return 'Take too long ('+seconds.toFixed(2)+' s). Try a little faster. No words were cut.';
+ const bytes=pcmWave(clip,rate),blob=new Blob([bytes],{type:'audio/wav'});
+ const name=filename(lines[ix]);
+ if(saved.has(name))URL.revokeObjectURL(saved.get(name).url);
+ saved.set(name,{bytes,blob,url:URL.createObjectURL(blob),seconds});dirty.add(name);
+ return peak>.997?'Take saved. It may be clipping. Move away from the microphone and listen back.':'';
+}
+function lock(active){
+ for(const el of document.querySelectorAll('select,button'))if(el.id!=='mic')el.disabled=active;
+}
+function finish(keep){
+ const s=session;
+ if(!s)return;
+ session=null;
+ clearInterval(s.timer);
+ if(s.proc){s.proc.onaudioprocess=null;s.proc.disconnect()}
+ if(s.stream)s.stream.getTracks().forEach(t=>t.stop());
+ if(s.ctx)s.ctx.close().catch(()=>{});
+ mode='idle';$('mic').classList.remove('live');$('level').style.width='0%';
+ const reason=keep?accept(s.buffers,s.ctx.sampleRate):'';
+ lock(false); show(ix);if(reason)msg(reason);
+}
+async function record(){
+ if(mode!=='idle'){finish(mode==='recording');return}
+ if(!navigator.mediaDevices?.getUserMedia){
+   msg('Microphone unavailable. Open the downloaded file in Chrome or Edge, or use localhost.');return
+ }
+ const s={buffers:[]};session=s;mode='permission';lock(true);$('take').pause();$('take').hidden=true;
+ $('mic').textContent='Cancel';msg('Allow microphone access in this browser.');
+ try{
+    s.ctx=new AudioContext();
+    await s.ctx.resume();
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,autoGainControl:false,noiseSuppression:false,echoCancellation:false}});
+    if(session!==s){stream.getTracks().forEach(t=>t.stop());return}
+    s.stream=stream;
+    const input=s.ctx.createMediaStreamSource(stream),proc=s.ctx.createScriptProcessor(2048,1,1);
+    s.proc=proc;
+    proc.onaudioprocess=e=>{
+       const a=e.inputBuffer.getChannelData(0);let peak=0;
+       for(const v of a)peak=Math.max(peak,Math.abs(v));
+       $('level').style.width=Math.min(100,Math.sqrt(peak)*125)+'%';
+       if(mode==='recording')s.buffers.push(a.slice());
+    };
+    input.connect(proc);proc.connect(s.ctx.destination);
+    mode='count';const start=performance.now()+3000;msg('Ready in 3');
+    s.timer=setInterval(()=>{
+       let dt=(performance.now()-start)/1000;
+       if(dt<0){msg('Ready in '+Math.ceil(-dt));return}
+       if(mode==='count'){mode='recording';$('mic').classList.add('live');$('mic').textContent='Stop'}
+       msg('Recording   '+dt.toFixed(1)+' s  /  Stop after the last word.');
+       if(dt>duration()+2.1)finish(true);
+    },50);
+ }catch(e){if(session===s){finish(false);msg('Check microphone permission. Try a local browser tab. '+e.name)}}
+}
+$('mic').onclick=record;
+// ZIP store format. Keep each mono WAV byte-for-byte, no server or libraries.
+function zip(files){
+ const body=[],index=[],enc=new TextEncoder();let offset=0,dir=0;
+ for(const [name,data] of files){
+   let crc=-1;for(const byte of data){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+   const namebytes=enc.encode(name),file=new Uint8Array(30+namebytes.length),v=new DataView(file.buffer);
+   v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(12,33,true);v.setUint32(14,~crc,true);
+   v.setUint32(18,data.length,true);v.setUint32(22,data.length,true);v.setUint16(26,namebytes.length,true);file.set(namebytes,30);
+   const item=new Uint8Array(46+namebytes.length),c=new DataView(item.buffer);
+   c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);item.set(file.slice(4,30),6);
+   c.setUint32(42,offset,true);item.set(namebytes,46);index.push(item);dir+=item.length;
+   body.push(file,data);offset+=file.length+data.length;
+ }
+ const end=new Uint8Array(22),v=new DataView(end.buffer);
+ v.setUint32(0,0x06054b50,true);v.setUint16(8,files.length,true);v.setUint16(10,files.length,true);
+ v.setUint32(12,dir,true);v.setUint32(16,offset,true);
+ return new Blob([...body,...index,end],{type:'application/zip'});
+}
+$('pack').onclick=()=>{
+ const files=lines.map(filename).filter(n=>saved.has(n)).map(n=>[n,saved.get(n).bytes]);
+ download(zip(files),film.slug+'-'+role+'.zip');
+ files.forEach(([n])=>dirty.delete(n));msg('Check your downloads for the ZIP. Keep it until the edit is finished.');
+};
+window.addEventListener('beforeunload',event=>{
+ if(dirty.size||session){event.preventDefault();event.returnValue=''}
+});
+</script></body></html>
