@@ -1,4 +1,4 @@
-"""A 16:9 insert for a programming video. Uses the same rigs as both shorts."""
+"""A silent 16:9 demonstration of the grid, expressions and walking."""
 
 from ink.actors import GUARD, KEEPER, TRAVELER, body, face
 from ink.grid import rgb, span, step

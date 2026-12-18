@@ -49,7 +49,7 @@ For a new portrait story, keep important action inside the central area of the f
 
 ## Sound and export
 
-Use --voices PATH to read one ZIP or another take folder. Use --no-foley for dialogue alone, --silent to remove the audio stream, and --no-captions to hide the dialogue text. The latter keeps the title and end credit. Excerpts snap to the nearest 1/12 second. A width must be even and divisible by the number of columns. Try 540 for fast portrait drafts and 960 for a lab draft.
+Use --voices PATH to read one ZIP or another take folder. Use --no-foley for dialogue alone, --silent to remove the audio stream, and --no-captions to hide the dialogue text. The latter keeps the title and end credit. Excerpts snap to the nearest 1/12 second. A width must be even and divisible by the number of columns. Try 540 for fast portrait drafts and 960 for a 160-column stage.
 
 The recorder stores short takes in the active page and creates WAV files and ZIPs locally. Use a recent desktop Chromium browser for the tested path. The Python side reads entries from the archive without extracting them. The current detector follows loudness. A cough or a fan can open a character's mouth, so use a quiet room and listen before exporting.
 
@@ -64,11 +64,12 @@ The recorder stores short takes in the active page and creates WAV files and ZIP
 | ink/raster.py | Glyph masks and RGB image output |
 | ink/sound.py | Clip import, level detection and stereo mix |
 | ink/booth.html and ink/booth.py | Browser microphone recorder and export |
-| stories/noises.py | Optional sound effects |
 | studio.py | Command line, scripts, frame capture and FFmpeg |
 
-To refresh the combined recording sheet after changes, run the following from the repository root.
+Generate a fresh recording page whenever you change the dialogue or timing. The page embeds the script and direction for each line.
 
 ~~~bash
-python -c "from studio import story; from ink.booth import build; build([story('platform'),story('duty')], 'ASCII-Literature-Recorder.html')"
+python studio.py booth starter
 ~~~
+
+Open `export/starter-booth.html` in a desktop browser to rehearse or record.

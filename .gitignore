@@ -7,10 +7,32 @@ __pycache__/
 .DS_Store
 .vscode/
 .env*
+*.so
+*.dll
+*.dylib
+
+# Local projects, performances and production files
+/LOCAL.md
+/examples/
+/films/*
+/scripts/
+/recordings/
+/stories/*
+!/stories/__init__.py
+!/stories/starter.py
+!/stories/lab.py
 export/
-recordings/**
-!recordings/*/
-!recordings/*/.gitkeep
+/*.html
+/*.pdf
+*-booth.html
+*-[Rr]ecorder.html
+/docs/MAKING-OF.md
+/docs/cover.py
+/docs/*.gif
+/docs/*.png
+/docs/*.txt
+
+# Loose takes, archives and cuts
 *.wav
 *.webm
 *.m4a
@@ -19,17 +41,14 @@ recordings/**
 *.ogg
 *.zip
 *.mp4
-
-# Only the published example cuts belong in Git.
-!films/Forty-Minutes.mp4
-!films/Off-Duty.mp4
-!films/Inside-ASCII-Literature.mp4
-!films/Two-Knocks.mp4
 *.aac
 *.aif
 *.aiff
 *.opus
-*.so
-*.dll
-*.dylib
-examples/two-knocks/audio/
+*.mov
+*.mkv
+*.m4v
+*.srt
+
+# The only published video is the silent engine demonstration.
+!/films/Inside-ASCII-Literature.mp4

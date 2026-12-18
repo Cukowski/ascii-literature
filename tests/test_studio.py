@@ -1,6 +1,7 @@
 """Small deterministic tests. All test audio is generated in temporary folders."""
 
 import io
+import json
 import shutil
 import tempfile
 import unittest
@@ -15,7 +16,7 @@ from ink.grid import Grid, tween
 from ink.raster import render
 from ink.sound import RATE, load_takes, mix, prepare, samples
 from ink.timeline import Cue, Director, Film
-from studio import ROOT, paperwork, story
+from studio import paperwork, story
 
 
 def tone(d=0.38):
@@ -43,11 +44,11 @@ class Tests(unittest.TestCase):
             g.text(0, 0, "\t", "ffffff")
 
     def test_timing(self):
-        f = story("platform")
+        f = story("starter")
         self.assertEqual(tween(3, (1, 0), (5, 10)), 5)
         self.assertEqual(tween(6, (1, 0), (5, 10)), 10)
         with self.assertRaises(ValueError):
-            f.frame(50)
+            f.frame(f.duration)
         with self.assertRaises(ValueError):
             Film(
                 "bad",
@@ -61,7 +62,7 @@ class Tests(unittest.TestCase):
             )
 
     def test_grid_repeatable(self):
-        for story_id, t in [("duty", 42.3), ("platform", 3.3), ("starter", 2.2), ("lab", 9.4)]:
+        for story_id, t in [("starter", 2.2), ("starter", 5.2), ("lab", 9.4), ("lab", 13.0)]:
             f = story(story_id)
             a = f.frame(t)
             f.frame(0.5)
@@ -92,16 +93,15 @@ class Tests(unittest.TestCase):
         self.assertFalse(x[samples(c.end) :].any())
 
     def test_timed_dialogue(self):
-        for name in ["platform", "duty", "starter"]:
-            f = story(name)
-            with tempfile.TemporaryDirectory() as tmp:
-                folder = Path(tmp)
-                paperwork(f, folder)
-                txt = (folder / (name + ".srt")).read_text()
-                self.assertEqual(txt.count("-->"), len(f.cues))
-                for c in f.cues:
-                    self.assertIn(c.line, " ".join(f.frame((c.start + c.end) / 2).dump().split()))
-                    self.assertLessEqual(max(map(len, c.lines)), 27)
+        f = story("starter")
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            paperwork(f, folder)
+            txt = (folder / "starter.srt").read_text()
+            self.assertEqual(txt.count("-->"), len(f.cues))
+            for c in f.cues:
+                self.assertIn(c.line, " ".join(f.frame((c.start + c.end) / 2).dump().split()))
+                self.assertLessEqual(max(map(len, c.lines)), 27)
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "Voice import requires FFmpeg")
     def test_zip_recordings(self):
@@ -123,10 +123,12 @@ class Tests(unittest.TestCase):
     def test_booth_has_current_dialogue(self):
         with tempfile.TemporaryDirectory() as tmp:
             html = Path(tmp) / "test.html"
-            build([story("platform"), story("duty")], html)
-            self.assertEqual(
-                html.read_bytes(), (ROOT / "ASCII-Literature-Recorder.html").read_bytes()
-            )
+            film = story("starter")
+            build([film], html)
+            payload = html.read_text(encoding="utf-8").split("const stories=", 1)[1]
+            stories, _ = json.JSONDecoder().raw_decode(payload)
+            self.assertEqual([s["slug"] for s in stories], [film.slug])
+            self.assertEqual([c["line"] for c in stories[0]["cues"]], [c.line for c in film.cues])
 
 
 if __name__ == "__main__":

@@ -169,7 +169,7 @@ def main():
         template = (ROOT / "stories" / "starter.py").read_text(encoding="utf8")
         with path.open("x", encoding="utf8") as f:
             f.write(template.replace('"starter"', repr(args.name)))
-        (ROOT / "recordings" / args.name).mkdir(exist_ok=True)
+        (ROOT / "recordings" / args.name).mkdir(parents=True, exist_ok=True)
         print("Edit", path)
         return
     film = story(args.name)
@@ -185,7 +185,7 @@ def main():
             p.error("This story has no lines to record.")
         from ink.booth import build
 
-        build([film], args.output or Path(film.slug + "-booth.html"))
+        build([film], args.output or Path("export") / (film.slug + "-booth.html"))
         return
     folder = args.voices or ROOT / "recordings" / film.slug
     if args.voices and not folder.exists():
